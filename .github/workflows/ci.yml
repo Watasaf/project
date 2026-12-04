@@ -1,32 +1,26 @@
-name: Node.js CI
+name: Node.js CI/CD
 
-# Запускається автоматично при кожному push до гілки main
 on:
   push:
     branches:
       - main
 
 jobs:
-  build:
-    # Середовище виконання — остання версія Ubuntu
+  build-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Завантажуємо код репозиторію у віртуальне середовище runner'а
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Встановлюємо Node.js (LTS версія 20)
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      # 3. Встановлюємо залежності проєкту
       - name: Install dependencies
         run: npm install
 
-      # 4. Запускаємо білд-процес і перевіряємо його результат
       - name: Run build and verify output
         run: |
           npm run build
@@ -36,9 +30,35 @@ jobs:
           fi
           echo "Білд успішно завершено!"
 
-      # 5. Зберігаємо результат білду як артефакт на GitHub Actions
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: build-artifact
           path: dist/
+
+      - name: Decode SSH key
+        run: |
+          echo "${{ secrets.EC2_SSH_KEY_B64 }}" | base64 -d > ec2-key.pem
+          chmod 600 ec2-key.pem
+
+      - name: Copy files to GCE VM
+        run: |
+          rsync -avz \
+            -e "ssh -i ec2-key.pem -o StrictHostKeyChecking=no" \
+            ./ \
+            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/${{ secrets.EC2_USER }}/nodeapp
+
+      - name: Run app on GCE VM
+        run: |
+          ssh -i ec2-key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
+            if ! command -v node >/dev/null 2>&1; then
+              curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+              sudo apt-get install -y nodejs
+            fi
+            if ! command -v pm2 >/dev/null 2>&1; then
+              sudo npm install -g pm2
+            fi
+            cd ~/nodeapp
+            npm install
+            pm2 restart all || pm2 start index.js --name nodeapp
+          EOF
