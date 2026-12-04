@@ -47,15 +47,20 @@ jobs:
           tar -czf /tmp/app.tar.gz --exclude='.git' --exclude='node_modules' .
           ssh -i ec2-key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "tar -xzf - -C /home/${{ secrets.EC2_USER }}/nodeapp" < /tmp/app.tar.gz
 
-      - name: Run app on GCE VM
+     - name: Run app on GCE VM
         run: |
           ssh -i ec2-key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
+            export PATH="$HOME/.local/node/bin:$PATH"
             if ! command -v node >/dev/null 2>&1; then
-              curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-              sudo apt-get install -y nodejs
+              mkdir -p ~/.local
+              curl -fsSL https://nodejs.org/dist/v20.18.1/node-v20.18.1-linux-x64.tar.gz -o /tmp/node.tar.gz
+              tar -xzf /tmp/node.tar.gz -C ~/.local
+              rm -rf ~/.local/node
+              mv ~/.local/node-v20.18.1-linux-x64 ~/.local/node
+              rm -f /tmp/node.tar.gz
             fi
             if ! command -v pm2 >/dev/null 2>&1; then
-              sudo npm install -g pm2
+              npm install -g pm2
             fi
             cd ~/nodeapp
             npm install
