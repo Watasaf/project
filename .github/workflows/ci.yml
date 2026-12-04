@@ -1,0 +1,44 @@
+name: Node.js CI
+
+# Запускається автоматично при кожному push до гілки main
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    # Середовище виконання — остання версія Ubuntu
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Завантажуємо код репозиторію у віртуальне середовище runner'а
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Встановлюємо Node.js (LTS версія 20)
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 3. Встановлюємо залежності проєкту
+      - name: Install dependencies
+        run: npm install
+
+      # 4. Запускаємо білд-процес і перевіряємо його результат
+      - name: Run build and verify output
+        run: |
+          npm run build
+          if [ ! -d "dist" ] || [ -z "$(ls -A dist)" ]; then
+            echo "Помилка: папка dist порожня або не створена!"
+            exit 1
+          fi
+          echo "Білд успішно завершено!"
+
+      # 5. Зберігаємо результат білду як артефакт на GitHub Actions
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-artifact
+          path: dist/
