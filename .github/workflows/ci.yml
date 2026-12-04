@@ -65,8 +65,8 @@ jobs:
       - name: Deploy container to VM
         run: |
           ssh -i ec2-key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << EOF
-            docker ps --filter "publish=3000" --format "{{.ID}}" | xargs -r docker stop || true
-            docker rm -f nodeapp || true
-            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/nodeapp:${{ env.IMAGE_TAG }}
-            docker run -d --name nodeapp -p 3000:3000 ${{ secrets.DOCKERHUB_USERNAME }}/nodeapp:${{ env.IMAGE_TAG }}
+            sudo docker ps --filter "publish=3000" --format "{{.ID}}" | xargs -r sudo docker stop || true
+            sudo docker rm -f nodeapp || true
+            sudo docker pull ${{ secrets.DOCKERHUB_USERNAME }}/nodeapp:${{ env.IMAGE_TAG }}
+            sudo docker run -d --name nodeapp -p 3000:3000 ${{ secrets.DOCKERHUB_USERNAME }}/nodeapp:${{ env.IMAGE_TAG }}
           EOF
