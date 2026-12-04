@@ -43,10 +43,9 @@ jobs:
 
       - name: Copy files to GCE VM
         run: |
-          rsync -avz \
-            -e "ssh -i ec2-key.pem -o StrictHostKeyChecking=no" \
-            ./ \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/${{ secrets.EC2_USER }}/nodeapp
+          ssh -i ec2-key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "mkdir -p /home/${{ secrets.EC2_USER }}/nodeapp"
+          tar -czf /tmp/app.tar.gz --exclude='.git' --exclude='node_modules' .
+          ssh -i ec2-key.pem -o StrictHostKeyChecking=no ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "tar -xzf - -C /home/${{ secrets.EC2_USER }}/nodeapp" < /tmp/app.tar.gz
 
       - name: Run app on GCE VM
         run: |
